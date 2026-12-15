@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>仙境傭兵團 — RO 殖民地生存</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5a3818">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="傭兵團">
+</head>
+<body>
+<canvas id="game3d"></canvas>
+<canvas id="game"></canvas>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="basic" class="win">
+    <div class="win-title"><span id="b-name">冒險者</span><span id="b-job" class="dim"></span></div>
+    <div class="win-body">
+      <div class="row"><span class="lbl">Lv</span><b id="b-lv">1</b><span class="sp"></span><span class="lbl">Zeny</span><b id="b-zeny">0</b></div>
+      <div class="bar hp"><i id="b-hpbar"></i><span id="b-hp"></span></div>
+      <div class="bar sp"><i id="b-spbar"></i><span id="b-sp"></span></div>
+      <div class="bar xp"><i id="b-xpbar"></i><span id="b-xp"></span></div>
+      <div id="b-points" class="points hidden" data-open="stats">有 <b>0</b> 點能力值可分配（C）</div>
+    </div>
+  </div>
+
+  <div id="merc-hud" class="hidden"></div>
+  <div id="clock" class="win">
+    <div id="clock-title" class="win-title center">第 1 天 · 白天</div>
+    <div class="win-body center">
+      <div class="bar time"><i id="clock-bar"></i></div>
+      <div id="clock-text" class="small">距離夜晚 2:30</div>
+      <div id="clock-dir" class="small"></div>
+      <div id="clock-rs" class="small"></div>
+      <button id="btn-night" class="btn small">提早入夜（N）</button>
+    </div>
+  </div>
+
+  <div id="res" class="win">
+    <div class="win-title">資源</div>
+    <div id="res-body" class="win-body"></div>
+  </div>
+
+  <div id="core-hp" class="win hidden">
+    <div class="win-title">營地水晶（主城）</div>
+    <div class="win-body"><div class="bar core"><i id="core-bar"></i><span id="core-text"></span></div></div>
+  </div>
+
+  <div id="hotbar">
+    <div id="skills"></div>
+    <div id="potions"></div>
+    <div id="menu-btns">
+      <button class="btn" id="btn-wheel">功能 Tab</button>
+    </div>
+  </div>
+  <div id="castbar" class="hidden"><i></i><span></span></div>
+
+  <div id="chat"></div>
+  <canvas id="minimap" width="180" height="180"></canvas>
+  <button id="btn-north" class="btn small" title="鏡頭回正（Home 鍵、滑鼠中鍵也可以）">🧭 回正</button>
+  <div id="banner" class="hidden"></div>
+  <div id="hint"></div>
+</div>
+
+<!-- ===== Windows ===== -->
+<div id="win-stats" class="win float hidden" style="left:20px;top:170px;width:330px">
+  <div class="win-title">能力值<span class="x">×</span></div>
+  <div class="win-body" id="stats-body"></div>
+</div>
+<div id="win-equip" class="win float hidden" style="right:220px;top:120px;width:430px">
+  <div class="win-title">裝備與背包<span class="x">×</span></div>
+  <div class="win-body" id="equip-body"></div>
+</div>
+<div id="win-build" class="win float hidden" style="left:20px;top:170px;width:330px">
+  <div class="win-title">建造<span class="x">×</span></div>
+  <div class="win-body" id="build-body"></div>
+</div>
+<div id="win-smith" class="win float hidden" style="left:50%;top:90px;width:520px;margin-left:-260px">
+  <div class="win-title">鍛造台<span class="x">×</span></div>
+  <div class="win-body" id="smith-body"></div>
+</div>
+<div id="win-bld" class="win float hidden" style="width:250px">
+  <div class="win-title"><span id="bld-title">建築</span><span class="x">×</span></div>
+  <div class="win-body" id="bld-body"></div>
+</div>
+<div id="win-research" class="win float hidden" style="left:50%;top:60px;width:740px;margin-left:-370px">
+  <div class="win-title">研究所<span class="x">×</span></div>
+  <div class="win-body" id="research-body"></div>
+</div>
+<div id="win-changelog" class="win float hidden" style="left:50%;top:70px;width:560px;margin-left:-280px">
+  <div class="win-title">更新紀錄<span class="x">×</span></div>
+  <div class="win-body" id="changelog-body" style="max-height:520px;overflow-y:auto"></div>
+</div>
+<div id="win-coll" class="win float hidden" style="left:50%;top:60px;width:600px;margin-left:-300px">
+  <div class="win-title">圖鑑・成就・卡片套裝（傭兵團共用）<span class="x">×</span></div>
+  <div class="win-body" id="coll-body"></div>
+</div>
+<div id="win-heroes" class="win float hidden" style="left:50%;top:80px;width:560px;margin-left:-280px">
+  <div class="win-title">隨行傭兵<span class="x">×</span></div>
+  <div class="win-body" id="heroes-body"></div>
+</div>
+<div id="win-look" class="win float hidden" style="left:50%;top:60px;width:660px;margin-left:-330px">
+  <div class="win-title">外觀（紙娃娃）<span class="x">×</span></div>
+  <div class="win-body" id="look-body"></div>
+</div>
+<div id="cardview" class="hidden"></div>
+<input type="file" id="file-import" accept=".json,application/json" style="display:none">
+<div id="win-help" class="win float hidden" style="left:50%;top:70px;width:560px;margin-left:-280px">
+  <div class="win-title">遊戲說明<span class="x">×</span></div>
+  <div class="win-body help">
+    <p><b>目標：</b>守住營地中央的<b>營地水晶</b>（主城）。白天採集、建造、打怪升級；夜晚魔物分 3 波從地圖邊緣湧來（波與波之間可以休息修牆），撐過 5 個夜晚（15 波）就勝利（之後可繼續無盡模式）。每一波開始時可能發生事件（正面、負面、規則）。偵察可以知道今晚 3 波的方向與魔物組成。</p>
+    <table>
+      <tr><td>WASD / 方向鍵</td><td>移動</td></tr>
+      <tr><td>自動</td><td>範圍內有敵人時自動普通攻擊</td></tr>
+      <tr><td>空白鍵（按住）</td><td>採集附近的岩石、礦脈、藥草，砍附近的樹精（預設站著不動時會自動採集，可在設定關閉）</td></tr>
+      <tr><td>點樹精</td><td>鎖定那棵樹精，靠近後會用普通攻擊砍（弓箭手、魔法師可以遠距離砍）</td></tr>
+      <tr><td>Q / E / R</td><td>職業技能（往滑鼠方向施放）</td></tr>
+      <tr><td>1 / 2 / 3</td><td>紅色藥水 / 赤色藥水 / 藍色藥水</td></tr>
+      <tr><td>B</td><td>建造（左鍵放置、右鍵或 Esc 取消，可按住拖曳連續放牆）</td></tr>
+      <tr><td>點建築</td><td>升級、修理、拆除</td></tr>
+      <tr><td>U</td><td>研究所（用鐵與傑勒比結晶研究這一局的強化）</td></tr>
+      <tr><td>C / I / F</td><td>能力值 / 裝備與戰利品 / 鍛造台（熔鐵、藥水、交易）</td></tr>
+      <tr><td>J / O / M / L</td><td>圖鑑 / 存檔 / 隨行傭兵 / 外觀造型</td></tr>
+      <tr><td>N</td><td>白天提早入夜（剩餘時間換成 Zeny）</td></tr>
+      <tr><td>P</td><td>暫停</td></tr>
+    </table>
+    <p><b>能力值：</b>STR 攻擊與採集量 ／ AGI 攻速、迴避、移速 ／ VIT 生命與防禦 ／ INT 魔攻與 SP ／ DEX 命中、弓箭傷害、詠唱與建造速度 ／ LUK 爆擊與掉寶。</p>
+    <p><b>傭兵團與大廳：</b>你是傭兵團團長。在大廳招募成員、配置裝備、插卡，選好出征成員和最多 2 名傭兵後出發。遠征中撿到的裝備和卡片是「戰利品」，遠征結束後送進倉庫（輸了也保留）；遠征中不能換裝。結算時依撐過的夜數、擊殺數給傭兵團資金，剩下的 Zeny 勝利帶出 30%、失敗帶出 15%。倉庫裡不要的裝備可以分解成資金和研究點數。</p>
+    <p><b>卡片：</b>打倒魔物有機率掉卡片（首領、稀有魔物機率高，砍倒樹精也可能掉）。有 [n] 標記的裝備可以插卡，在大廳的「插卡」分頁操作，卡片可以拆下。</p>
+    <p><b>圖鑑與成就：</b>第一次拿到的裝備和卡片會登錄圖鑑。收集、擊倒魔物、撐過夜晚等目標會解鎖成就並獲得成就點數（用途之後開放）。</p>
+    <p><b>卡片套裝：</b>同一位角色身上同時插著整套卡片時有額外效果，在圖鑑的「卡片套裝」分頁查看。</p>
+    <p><b>副本與難度：</b>出發前選擇副本（普隆德拉平原／斐揚森林／吉芬荒野）與難度（普通／困難／地獄）。難度越高魔物越強、菁英越多，但掉落的 T 等級、稀有度與結算資金都更好；掉落裝備的等級需求依副本難度決定。每個角色各自解鎖：通關後解鎖同副本的下一個難度，以及下一個副本的同難度。</p>
+    <p><b>精煉與鑄造（大廳）：</b>精煉武器用神之金屬原石、防具用鋁原石（從菁英、首領身上取得），加傭兵團資金；超過安全精煉值可能失敗，失敗會損壞裝備（卡片退回），使用首領低機率掉落的「鐵匠的祝福」則只會 -1。頭中、頭下、飾品不能精煉。鑄造可以用資金做 T1 的「基本的」白裝。</p>
+    <p><b>頭飾與外觀收集：</b>頭部分成頭上／頭中／頭下三格，魔物與首領會掉頭飾。外觀造型要先取得對應的頭飾或武器（登錄圖鑑）才能使用。</p>
+    <p><b>稀有度：</b>掉落的裝備分<span style="color:#3a3a3a">普通</span>／<span style="color:#2a55c8">精良</span>／<span style="color:#8a2ad0">稀有</span>／<span style="color:#d07a00">傳說</span>，帶 0～3 條隨機詞條（◇）；普通沒有插槽、精良有機會開洞、稀有以上有原本的洞數。傳說是首領專屬裝備，只會從特定首領身上低機率掉落。</p>
+    <p><b>菁英魔物：</b>腳下有金色光環、名字前有「菁英」，血量與攻擊較高，經驗、Zeny、傑勒比結晶與裝備掉落都比較多，稀有度也較高。天數越後面越常出現。</p>
+    <p><b>裝備等級需求：</b>依取得的地圖難度決定（目前的普隆德拉平原都是 Lv1，之後的副本與高難度會提高需求）。</p>
+    <p><b>資源點大小：</b>樹精、岩石、礦脈、魔力結晶分成小／中／大，大型的單次採集量多、總量也多（標示「大」）。</p>
+    <p><b>鐵的來源：</b>主要靠鐵礦場（日夜產礦石）→ 熔爐（自動熔成鐵），另有商隊馬車（買鐵＋每天黎明送鐵）、岩石與礦脈；魔物很少掉鐵。</p>
+    <p><b>研究所：</b>蓋好研究所後按 U，花鐵與傑勒比結晶研究防禦、經濟、戰鬥三條路線（每條 5 項，依序解鎖）。一次一項，需要遊戲時間（白天夜晚都會進行），效果只在這一局有效。傑勒比結晶主要從魔物身上取得，菁英掉得更多。</p>
+    <p><b>傭兵：</b>出發前在大廳勾選其他成員當傭兵（最多 2 名），他們會跟著你自動戰鬥、放技能；倒下 20 秒後在主城旁歸隊。傭兵強度最多發揮「出征者等級 +5」，按 M 查看狀態。</p>
+    <p><b>夜晚：</b>夜晚有時限（2 分鐘），時間到還沒打倒的魔物會撤退；首領夜沒有時限，打倒首領才結束，首領倒下時其他魔物會潰逃。夜晚魔物趕路時速度很快，進入營地範圍、開始攻擊或被打到才會慢下來。魔物分成幾種：<b>主力</b>直衝營地、撞到什麼拆什麼；<b>干擾</b>（瘋兔、蒼蠅、哥布靈、小惡魔）會繞過防線偷資源，打倒就能拿回來；<b>追獵</b>（狼、獸人女戰士、鬼女、九尾狐、米洛斯）專找角色下手；<b>支援</b>（魔菇、毒魔菇、木乃伊、天使波利）會幫其他魔物補血。</p>
+    <p><b>負重與倉庫：</b>採集和撿到的木材、石頭、鐵礦石、鐵、硬木、藥草、傑勒比結晶會先帶在身上（負重上限 20 + STR × 3），走到主城或倉庫附近才會自動存入。資源有上限，蓋倉庫、升級倉庫可以提高。隊友身上滿了就不再採集，在主城範圍內會自己去存。角色倒下時，身上的資源會掉在原地。</p>
+    <p><b>雇傭工：</b>伐木場、採石場、鐵礦場和倉庫可以蓋在主城範圍外。點工廠可以生產雇傭工（最多 3 名，可用工廠科技增加），白天自動採集工廠附近的資源，送到最近的主城或倉庫，晚上回工廠休息。雇傭工會被魔物攻擊。熔爐可以把戰利品「神之金屬原石」熔成局內用的神之金屬。</p>
+    <p><b>資源點：</b>地圖上有些地方資源特別集中，每天黎明會換位置。也有些地方聚集著強悍的魔物，到了晚上會一起朝主城進攻，白天先去清掉，晚上就輕鬆一點（牠們身邊的長老樹精砍了會得到硬木）。被小山圍起來的山谷裡，好像有被碎石埋住的珍貴礦脈……</p>
+    <p><b>硬木：</b>建築升到 Lv3 以上、研究所第 4、5 階研究需要硬木；結算時剩下的硬木會帶一部分回倉庫。採集也有少量經驗；裝備詞條「拾取距離」會讓你從更遠的地方吸取掉落物。傭兵沒有魔物可打時，會幫你採集身邊的資源。</p>
+    <p><b>隊伍：</b>隊長＋最多 2 名隨行隊友，另外最多 3 名守衛留守主城：守衛不會離開基地太遠，會打靠近基地的魔物，並自動清掉基地附近的資源（方便蓋建築）。在駐地點成員設定。</p>
+    <p><b>3D 畫面：</b>右鍵拖曳旋轉、滾輪縮放、中鍵重設，V 鍵切換 2D／3D。</p>
+    <p><b>地形與偵察：</b>每局地圖隨機產生河流、湖泊、岩壁，無法通行也不能建造，魔物會繞路或走淺灘。白天可以花 Zeny「偵察」立刻知道今晚的來襲方向，或蓋「瞭望塔」在白天過一半時自動回報。</p>
+    <p><b>小提示：</b>傍晚畫面邊緣會出現紅色箭頭，標示今晚魔物的進攻方向。白幽靈會穿牆！營火能照亮夜晚，祈禱所會治療你並修理附近建築。</p>
+  </div>
+</div>
+<div id="win-settings" class="win float hidden" style="left:50%;top:120px;width:420px;margin-left:-210px">
+  <div class="win-title">設定<span class="x">×</span></div>
+  <div class="win-body">
+    <div class="row"><span class="lbl w90">音效</span><input type="range" id="set-sfx" min="0" max="100" value="60"></div>
+    <div class="row"><span class="lbl w90">背景音樂</span><input type="range" id="set-bgm" min="0" max="100" value="40"></div>
+    <div class="row"><span class="lbl w90">自動採集</span><label><input type="checkbox" id="set-autog" checked> 站著不動、附近沒有魔物時自動採集與砍樹精</label></div>
+    <div class="row"><span class="lbl w90">畫面</span><label><input type="checkbox" id="set-3d" checked> 3D 地形（右鍵拖曳旋轉、滾輪縮放、中鍵重設；V 鍵切換）</label></div>
+    <div class="row"><span class="lbl w90">跳過夜晚</span><label><input type="checkbox" id="set-anight"> 夜晚魔物全部打倒後自動天亮（關掉的話要按「天亮」）</label></div>
+    <div class="row"><span class="lbl w90">跳過白天</span><label><input type="checkbox" id="set-aday"> 知道今晚的來襲方向後（偵察、瞭望塔），自動跳過白天進入黃昏</label></div>
+    <div class="row"><span class="lbl w90">功能盤</span><label><input type="checkbox" id="set-qwheel"> 快選輪盤：按住功能鍵、往方向甩、放開就選（不勾：按一下打開再點選）</label></div>
+    <div class="row"><span class="lbl w90"></span><label><input type="checkbox" id="set-wcur"> 出現在游標位置（不勾：出現在角色身邊）</label></div>
+    <div class="row"><span class="lbl w90">按鍵</span><button class="btn small" id="set-keys-tg">按鍵設定…</button><span class="small dim">重複的按鍵會標紅</span></div>
+    <div id="set-keys" class="hidden"></div>
+    <div class="row"><span class="lbl w90">BGM 資料夾</span><input type="text" id="set-bgmpath" style="flex:1" title="預設 bgm/（遊戲資料夾裡）"></div>
+    <div class="row"><span class="lbl w90">版權</span><button class="btn small" onclick="showDisclaimer(true)">版權與免責聲明</button></div>
+    <div class="small dim">音樂直接讀取遊戲資料夾的 BGM（預設 E:\Gravity\RagnarokZero\BGM\），找不到就不播。</div>
+    <div class="row" style="margin-top:10px" id="set-run"><button class="btn" id="btn-save">立即存檔</button><button class="btn" id="btn-quit">回到大廳（保留遠征進度）</button><button class="btn" id="btn-abandon">結束遠征並結算</button></div>
+    <div class="row" style="margin-top:10px" id="set-acc"><span class="lbl w90">帳號</span><b id="set-accname" style="flex:1"></b><button class="btn" id="btn-logout">登出</button></div>
+  </div>
+</div>
+
+<!-- ===== 大廳（局外） ===== -->
+<div id="title">
+  <canvas id="login-bg" class="hidden"></canvas>
+  <div id="login-wrap" class="hidden">
+  <div id="login-head"><div class="lh-title">仙境傭兵團</div><div class="lh-sub">非官方粉絲作品・<span id="lh-ver"></span></div></div>
+  <div id="board">
+  <div class="bcol bl">
+    <div id="lb-wanted" class="note wanted pin-b"></div>
+    <div id="lb-news" class="note pin-g"></div>
+  </div>
+  <div class="bcol bc">
+  <div id="login-dlg" class="win note pin-r">
+    <div class="win-title center">入團申請書</div>
+    <div class="win-body">
+      <div class="lg-tabs"><button class="btn" data-lgtab="login">登入</button><button class="btn" data-lgtab="reg">註冊新帳號</button></div>
+      <div id="lg-legacy" class="small hidden"></div>
+      <div class="row"><span class="lbl w90">帳號</span><input id="lg-name" maxlength="16" list="lg-names" autocomplete="username" placeholder="2～16 個字"><datalist id="lg-names"></datalist></div>
+      <div class="row"><span class="lbl w90">密碼</span><input id="lg-pw" type="password" maxlength="40" autocomplete="current-password" placeholder="至少 4 個字"></div>
+      <div class="row lg-reg hidden"><span class="lbl w90">確認密碼</span><input id="lg-pw2" type="password" maxlength="40" autocomplete="new-password"></div>
+      <div class="row"><span class="lbl w90"></span><label><input type="checkbox" id="lg-rem" checked> 記住我（下次可以一鍵繼續）</label></div>
+      <div class="row lg-dc"><label><input type="checkbox" id="lg-dc"> 我已閱讀並了解右側的<b>版權與免責聲明</b></label></div>
+      <div id="lg-err" class="small"></div>
+      <div class="row center"><button class="btn big" id="lg-ok">登入</button></div>
+      <div class="small dim">帳號和遊戲資料都存在這台電腦的瀏覽器裡。清除瀏覽器的網站資料會一併刪除。</div>
+    </div>
+    <div id="lg-quick" class="hidden"></div>
+  </div>
+  <div id="lb-tip" class="note sticky" title="點一下看下一條"></div>
+  </div>
+  <div class="bcol br"><div id="login-dc" class="win note"></div></div>
+  </div>
+  </div>
+  <div id="guild-dlg" class="win hidden">
+    <div class="win-title center">仙境傭兵團 — 成立傭兵團</div>
+    <div class="win-body">
+      <p>歡迎來到仙境傭兵團。<br>你是一支傭兵團的團長，帶領成員們出征、守護主城、帶回戰利品。<br>先為你的傭兵團取個名字吧。</p>
+      <div class="row center"><input id="g-name" maxlength="14" placeholder="傭兵團名稱" style="width:220px;font-size:15px"><button class="btn big" id="g-ok">成立</button></div>
+    </div>
+  </div>
+  <div id="hub-ui" class="hidden"><div id="hub-top"></div><div id="hub-party"></div><div id="hub-tip">點 NPC 使用各種功能・點成員設定隊伍或換裝備・右鍵拖曳旋轉、滾輪縮放、中鍵回正</div></div>
+  <div id="hub-dlg" class="hidden"></div>
+  <div id="camp-ui" class="hidden"></div>
+  <div id="lobby" class="win hidden">
+    <div class="win-title"><span>仙境傭兵團・</span><b id="lb-guild"></b><span id="lb-ptitle">傭兵團大廳</span><span class="sp"></span>
+      <span class="lb-cur">傭兵團資金 <b id="lb-funds">0</b></span>
+      <span class="lb-cur" title="之後開放的傭兵團科技樹會用到">研究點數 <b id="lb-rp">0</b></span><span class="lb-cur" title="完成成就獲得，用途之後開放">成就點數 <b id="lb-ap">0</b></span><span class="x" id="lb-close" title="關閉（Esc）">×</span></div>
+    <div class="win-body">
+      <div class="lb-main">
+        <div class="lb-col"><div class="coll-h">傭兵團成員</div><div id="lb-members"></div></div>
+        <div class="lb-col lb-c2"><div class="coll-h">成員裝備</div><div id="lb-char"></div></div>
+        <div class="lb-col lb-c3"><div id="lb-stash"></div></div>
+      </div>
+      <div id="lb-exp"></div>
+      <div class="row small"><button class="btn small" data-open="coll">圖鑑・成就</button><span class="dim" id="lb-coll"></span><span class="sp"></span>
+        <button class="btn small" data-open="help">說明</button><button class="btn small" data-open="settings">設定</button><button class="btn small" data-open="changelog" id="lb-ver">更新紀錄</button>
+        <span class="dim">素材取自《RO 仙境傳說：零》客戶端，版權屬 Gravity，僅供個人原型測試。</span></div>
+    </div>
+  </div>
+</div>
+<div id="win-newmem" class="win float hidden" style="left:50%;top:80px;width:540px;margin-left:-270px">
+  <div class="win-title">招募新成員<span class="x">×</span></div>
+  <div class="win-body">
+    <div class="row"><span class="lbl w90">名稱</span><input id="nm-name" maxlength="12"></div>
+    <div class="row"><span class="lbl w90">性別</span>
+      <label><input type="radio" name="sex" value="m" checked> 男</label>
+      <label><input type="radio" name="sex" value="f"> 女</label><span class="sp"></span><button class="btn small" id="nm-look">外觀造型…</button></div>
+    <div id="nm-jobs"></div>
+    <div class="row center" style="margin-top:8px"><button class="btn big" id="nm-ok">招募</button></div>
+  </div>
+</div>
+
+<div id="overlay" class="hidden"><div class="win"><div class="win-title center" id="ov-title"></div><div class="win-body center" id="ov-body"></div></div></div>
+<div id="tooltip" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+<div id="update-bar" class="hidden"><span id="update-msg"></span><button class="btn small" id="btn-update-now">立即更新</button></div>
+<div id="loading">讀取素材中… <span id="load-n">0</span></div>
+
+<script src="disclaimer.js"></script>
+<script src="version.js"></script>
+<script src="changelog.js"></script>
+<script src="data.js"></script>
+<script src="doll.js"></script>
+<script src="hairpal.js"></script>
+<script src="hatitems.js"></script>
+<script src="ro_sprite.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="world3d_assets.js"></script>
+<script src="world3d.js"></script>
+<script src="hubnpc.js"></script>
+<script src="account.js"></script>
+<script src="game.js"></script>
+<script src="hub.js"></script>
+<script src="login_scene.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "仙境傭兵團",
+  "short_name": "傭兵團",
+  "description": "非官方、非商業的粉絲作品（素材版權屬 Gravity Co., Ltd.）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#2a1a0c",
+  "theme_color": "#5a3818",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
