@@ -651,3 +651,53 @@ body.wood-ui #board .win.note > .win-title { background: none; color: #4a2a0c; t
 #fade .fd-t { font-size: 26px; font-weight: bold; letter-spacing: 4px; text-shadow: 0 2px 6px #000; }
 #fade .fd-s { font-size: 14px; color: #b9a581; margin-top: 6px; min-height: 1em; }
 #fade .fd-tip { font-size: 13px; color: #8f8a7c; margin-top: 26px; max-width: 520px; line-height: 1.6; }
+
+/* ===== v0.2.26.0：手機觸控（touch.js，body.touch） ===== */
+body.touch { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.touch #game, body.touch #game3d { touch-action: none; }
+body.touch input, body.touch textarea { -webkit-user-select: text; user-select: text; }
+#rotate-hint { display: none; }
+body.touch.portrait #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 10000; background: #1a1208; color: #f0dfb8; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 20px; }
+body.touch.portrait #rotate-hint div:first-child { font-size: 54px; }
+/* 虛擬搖桿 */
+#tjoy { display: none; position: fixed; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.45); z-index: 40; pointer-events: none; }
+#tjoy.on { display: block; }
+#tjoy i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,240,200,.55); border: 2px solid rgba(255,255,255,.8); }
+/* 右下按鈕 */
+#tbtns { display: none; }
+body.touch #tbtns { display: flex; position: absolute; right: 200px; bottom: 52px; gap: 10px; align-items: flex-end; }
+.tbtn { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(60,40,20,.7); color: #fff; font-size: 16px; font-weight: bold; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+.tbtn small { font-size: 10px; font-weight: normal; opacity: .8; }
+.tbtn.on { background: rgba(200,150,40,.85); }
+.tbtn.hidden { display: none; }
+#tb-cancel { background: rgba(150,40,30,.8); width: 64px; height: 64px; }
+/* 技能、藥水格放大，搖桿區不要被聊天記錄擋到 */
+body.touch #hotbar .slot { width: 58px; height: 58px; }
+body.touch #hotbar .slot .key { display: none; }
+body.touch #menu-btns .btn { padding: 10px 12px; font-size: 14px; }
+body.touch #chat { bottom: auto; top: 200px; width: 300px; max-height: 110px; opacity: .85; }
+body.touch #btn-north { padding: 8px 10px; }
+body.touch .win-title .x { padding: 4px 10px; font-size: 18px; }
+
+/* ===== v0.2.27.0：手機直向排版（body.touch.portrait，邏輯寬度 600） ===== */
+body.touch.portrait #basic { left: 8px; top: 8px; width: 205px; }
+body.touch.portrait #clock { left: 220px; top: 8px; width: 205px; margin-left: 0; }
+body.touch.portrait #clock .btn { margin-top: 2px; }
+body.touch.portrait #res { right: 8px; top: 8px; width: 160px; }
+body.touch.portrait #core-hp { left: 8px; top: 300px; margin-left: 0; width: 205px; }
+body.touch.portrait #merc-hud { left: 8px; top: 190px; width: 205px; }
+body.touch.portrait #minimap { right: 8px; bottom: auto; top: 380px; width: 160px; height: 160px; }
+body.touch.portrait #btn-north { right: 8px; bottom: auto; top: 548px; }
+body.touch.portrait #chat { left: 8px; top: 360px; bottom: auto; width: 300px; max-height: 120px; }
+/* 下方：右邊是技能＋藥水（兩排），左邊留給搖桿；採集鈕在技能列左邊 */
+body.touch.portrait #hotbar { left: auto; right: 8px; bottom: 8px; transform: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+body.touch.portrait #hotbar .slot { width: 64px; height: 64px; }
+body.touch.portrait #menu-btns { flex-direction: row; }
+body.touch.portrait #tbtns { right: 245px; bottom: 16px; flex-direction: column; }
+body.touch.portrait .tbtn { width: 84px; height: 84px; }
+body.touch.portrait #hint { bottom: 270px; white-space: normal; width: 90%; text-align: center; }
+body.touch.portrait #castbar { bottom: 300px; }
+body.touch.portrait #banner { top: 26%; font-size: 30px; }
+/* 視窗：不超出畫面寬度，太長可以捲動 */
+body.touch.portrait .win.float { left: 6px !important; right: auto !important; margin-left: 0 !important; max-width: calc(100vw - 12px); max-height: calc(100vh - 300px); overflow: auto; }
+body.touch.portrait .win.float .win-title { position: sticky; top: 0; z-index: 2; }

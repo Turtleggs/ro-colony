@@ -530,6 +530,19 @@ BUILD.lab = { name: '研究所', desc: '用鐵與傑勒比結晶研究強化（�
 // 建築 Lv3 以上的升級需要硬木（硬木只在危險資源點、禁區取得）
 for (const k in BUILD) { const u = BUILD[k].up; if (u) for (let i = 1; i < u.length; i++) u[i].hard = (u[i].hard || 0) + 4 + 3 * (i - 1); }
 BUILD.palisade.up[1] = { stone: 6, hard: 6 }; BUILD.palisade.desc = '便宜的木牆，擋住魔物去路。Lv3 改用硬木加固，耐久大增。';
+// ========================= 建築數量上限（v0.2.25.0） =========================
+// [基本, 營地水晶每強化一級, 研究「城防規劃」每級, 研究「產業規劃」每級]；木柵欄和石牆共用「wall」的上限；unique 建築另外只能蓋一座
+const BCAP = {
+  wall: [24, 6, 8, 0], archer: [6, 2, 2, 0], magic: [3, 1, 1, 0], chapel: [2, 1, 1, 0], bonfire: [4, 1, 0, 0], watch: [2, 0, 0, 0],
+  storage: [3, 0, 0, 1], lumber: [2, 0, 0, 1], quarry: [2, 0, 0, 1], mine: [2, 0, 0, 1], furnace: [2, 0, 0, 1],
+};
+const capGroup = t => t === 'palisade' ? 'wall' : t;
+function bldCap(type) {
+  const c = BCAP[capGroup(type)]; if (!c || !G) return Infinity;
+  const lv = Math.max(0, ((G.core && G.core.lv) || 1) - 1);
+  return c[0] + c[1] * lv + c[2] * rs('capDef') + c[3] * rs('capEco');
+}
+function bldCount(type) { const g = capGroup(type); let n = 0; for (const b of G.buildings) if (capGroup(b.type) === g) n++; return n; }
 const BUILD_ORDER = ['palisade', 'wall', 'archer', 'magic', 'bonfire', 'watch', 'storage', 'lumber', 'quarry', 'mine', 'furnace', 'lab', 'market', 'smithy', 'chapel'];
 
 // ========================= 研究所：科技樹（v0.2.18.0，只在這一局有效） =========================
@@ -563,6 +576,7 @@ rn('jelly', 'eco', '傑勒比提煉', '魔物掉落的傑勒比結晶 +50%', ['I
 rn('intel', 'eco', '情報網', '偵察費用 -50%', ['I'], { scout: 0.5 }, [['gtech', 1]], [1, 6]);
 rn('craft', 'eco', '建築工法', '建造速度 +30%', ['R'], { buildSpd: 0.3 }, [], [0, 8]);
 rn('store', 'eco', '倉庫擴建', '所有資源上限 +20%', ['II'], { capMul: 0.2 }, [['craft', 1]], [1, 7]);
+rn('indus', 'eco', '產業規劃', '建築上限：伐木場、採石場、鐵礦場、倉庫、熔爐各 +1（每級）', ['I', 'II'], { capEco: 1 }, [['store', 1]], [2, 7]);
 rn('recycle', 'eco', '回收利用', '拆除建築返還 75%（原本 50%）', ['I'], { recycle: 0.25 }, [['craft', 1]], [1, 8]);
 rn('trade', 'eco', '商路', '商隊馬車的交易價格 -15%', ['II'], { trade: 0.15 }, [['craft', 1]], [1, 9]);
 // ---- 防禦 ----
@@ -578,6 +592,7 @@ rn('blast', 'def', '爆裂魔法', '魔法塔爆炸範圍 +25%', ['II'], { aoe: 
 rn('frost', 'def', '冰霜魔法', '魔法塔命中的魔物減速 2 秒', ['III'], { frost: 1 }, [['mana', 2]], [2, 5]);
 rn('corer', 'def', '主城共鳴', '主城耐久 +15%，完成時完全修復（每級）', ['I', 'II'], { coreHp: 0.15 }, [['dbase', 1]], [1, 6]);
 rn('repair', 'def', '緊急修理', '修理費用 -50%', ['I'], { repair: 0.5 }, [['dbase', 1]], [1, 7]);
+rn('plan', 'def', '城防規劃', '建築上限：弓箭哨塔 +2、魔法塔 +1、祈禱所 +1、柵欄＋石牆 +8（每級）', ['I', 'II', 'III'], { capDef: 1 }, [['dbase', 1]], [1, 9]);
 rn('alarm', 'def', '警報鐘', '任何建築被攻擊時，畫面與小地圖都會警示', ['I'], { alarm: 1 }, [['dbase', 1]], [1, 8]);
 // ---- 戰鬥 ----
 rn('wbase', 'war', '戰鬥訓練', '你與傭兵的 ATK、MATK +5%', ['R'], { atk: 0.05 }, [], [0, 3]);
@@ -641,7 +656,7 @@ function completeResearch(id, lv) {
   if (n.fx.wallHp || n.fx.bldHp) for (const b of G.buildings) if (b.type !== 'core') { const m = bldMaxHp(b.type, b.lv); b.hp += m - b.maxhp; b.maxhp = m; }
   if (n.fx.coreHp) { G.core.maxhp = Math.round(G.core.maxhp * (1 + n.fx.coreHp)); G.core.hp = G.core.maxhp; }
   if (n.fx.whp) for (const w of G.workers || []) { w.maxhp = Math.round(WORK.hp * (1 + rs('whp'))); w.hp = w.maxhp; }
-  recalc(); refreshMercs(); renderResearch(); if (selBld) renderBld();
+  recalc(); refreshMercs(); renderResearch(); if (selBld) renderBld(); buildDirty = true;
 }
 // 舊存檔：一條線 1～5 的研究、各工廠的科技 → 換成新的節點
 function migrateResearch(s) {
@@ -1821,6 +1836,7 @@ function updatePlayer(dt) {
   let mx = 0, my = 0;
   if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1;
   if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
+  if (window.TOUCH_MV && (TOUCH_MV.x || TOUCH_MV.y)) { mx = TOUCH_MV.x; my = TOUCH_MV.y; }   // v0.2.26.0：手機虛擬搖桿（touch.js）
   p.moving = !!(mx || my);
   if (p.moving) {
     const l = Math.hypot(mx, my); mx /= l; my /= l;
@@ -2231,7 +2247,7 @@ function hurtBuilding(b, raw) {
 }
 function destroyBuilding(b, byEnemy) {
   G.buildings.splice(G.buildings.indexOf(b), 1);
-  G.grid[b.gy * GN + b.gx] = 0; bVer++;
+  G.grid[b.gy * GN + b.gx] = 0; bVer++; buildDirty = true;
   if (G.workers) for (const w of G.workers) if (w.home === b.uid) { w.dead = true; dropCarry(w); }
   if (byEnemy) { log(`${BUILD[b.type].name} 被摧毀了！`, 'warn'); Audio_.play('stone', 0.5); }
   if (selBld === b) closeWin('bld');
@@ -2497,6 +2513,7 @@ function canPlace(type, gx, gy) {
   for (const e of G.enemies) if (e.hp > 0 && Math.abs(e.x - x) < T / 2 + 6 && Math.abs(e.y - y) < T / 2 + 6) return '有魔物';
   const def = BUILD[type];
   if (def.unique && G.buildings.some(b => b.type === type)) return '只能蓋一座';
+  if (bldCount(type) >= bldCap(type)) return '已達上限';
   if (def.req && !hasBuilding(def.req)) return '需要' + BUILD[def.req].name;
   if (!canAfford(def.cost)) return '資源不足';
   return null;
@@ -2724,7 +2741,7 @@ function workerPanel(b) {
 // 藍圖存在傭兵團（GUILD.blueprints，跨局共用），只記建築種類與相對位置，一律蓋 Lv1。
 // 放下藍圖時每一格變成「施工預定」（G.plans），材料夠才依序開工（離基地近的先蓋），不夠就等。
 let bpMode = null;   // null｜{ save: true, a: [gx, gy] }｜{ bp, rot }
-const PLAN_DROP = ['已有建築', '只能蓋一座', '地形無法建造', '超出主城範圍', '走不到的地方', '超出地圖'];   // 這些原因會讓預定直接取消
+const PLAN_DROP = ['已有建築', '只能蓋一座', '已達上限', '地形無法建造', '超出主城範圍', '走不到的地方', '超出地圖'];   // 這些原因會讓預定直接取消
 function blueprints() { if (!GUILD) return []; if (!GUILD.blueprints) GUILD.blueprints = []; return GUILD.blueprints; }
 function bpCells(bp, rot) {
   const cx = Math.floor((bp.w - 1) / 2), cy = Math.floor((bp.h - 1) / 2);
@@ -3078,7 +3095,7 @@ function updateMercHUD() {
 // ========================= 繪圖 =========================
 function resize() {
   VW = canvas.width = innerWidth; VH = canvas.height = innerHeight;
-  lightCv.width = VW; lightCv.height = VH;
+  lightCv.width = Math.ceil(VW / LIGHT_Q); lightCv.height = Math.ceil(VH / LIGHT_Q);   // v0.2.25.0：光影用 1/4 解析度畫再放大（柔和的漸層看不出差別，要填的像素少 16 倍）
   ctx.imageSmoothingEnabled = false;
   if (window.W3D) W3D.resize();
 }
@@ -3470,16 +3487,24 @@ function darkness() {
   if (G.phase === 'dusk') return 0.7 * (1 - G.timer / CFG.DUSK_LEN);
   return 0.7;
 }
+// v0.2.25.0：光圈先畫成一張圖重複使用（原本每座塔每一格都重新建立漸層，塔多的夜晚每格多花 10 毫秒以上）
+let LIGHT_SPR = null; const LIGHT_Q = 4;
+function lightSprite() {
+  if (LIGHT_SPR) return LIGHT_SPR;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 128 * 0.2, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return (LIGHT_SPR = c);
+}
 function drawLight(ox, oy) {
   const a = darkness(); if (a <= 0.01) return;
-  const lc = lightCtx;
+  const lc = lightCtx, spr = lightSprite();
+  lc.setTransform(1 / LIGHT_Q, 0, 0, 1 / LIGHT_Q, 0, 0); lc.imageSmoothingEnabled = true;
   lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, VW, VH);
   lc.fillStyle = `rgba(8,12,40,${a})`; lc.fillRect(0, 0, VW, VH);
   lc.globalCompositeOperation = 'destination-out';
   const light = (x, y, r, s = 1) => {
     let sx = x + ox, sy = y + oy; if (R3D) { const q = W3D.project(x, y, 0, PQ); sx = q.x; sy = q.y; r *= q.s; } if (sx < -r || sy < -r || sx > VW + r || sy > VH + r) return;
-    const g = lc.createRadialGradient(sx, sy, r * 0.2, sx, sy, r); g.addColorStop(0, `rgba(0,0,0,${s})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    lc.fillStyle = g; lc.beginPath(); lc.arc(sx, sy, r, 0, Math.PI * 2); lc.fill();
+    lc.globalAlpha = s; lc.drawImage(spr, sx - r, sy - r, r * 2, r * 2);
   };
   light(G.core.x, G.core.y - 20, 300);
   if (portalVisible()) for (const pt of G.portals) light(pt.x, pt.y - 10, 110, 0.7);
@@ -3492,8 +3517,9 @@ function drawLight(ox, oy) {
   for (const z of G.zones) light(z.x, z.y - 20, 70, 0.8);
   for (const f of G.fx) light(f.follow ? p.x : f.x, (f.follow ? p.y : f.y) - 20, 120, 0.7);
   for (const pr of G.proj) if (pr.kind === 'fire') light(pr.x, pr.y, 50, 0.7);
+  lc.globalAlpha = 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(lightCv, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, lightCv.width * LIGHT_Q, lightCv.height * LIGHT_Q); ctx.imageSmoothingEnabled = false;
   // 黃昏暖色
   if (G.phase === 'dusk') { ctx.fillStyle = `rgba(255,120,40,${0.12 * (1 - G.timer / CFG.DUSK_LEN)})`; ctx.fillRect(0, 0, VW, VH); }
 }
@@ -3784,11 +3810,13 @@ function renderBuild() {
   let h = bpBuildHTML() + `<div class="blist">`;
   for (const k of BUILD_ORDER) {
     const d = BUILD[k], lock = d.req && !hasBuilding(d.req), uniqDone = d.unique && G.buildings.some(b => b.type === k);
-    h += `<div class="bitem ${buildSel === k ? 'sel' : ''} ${lock || uniqDone ? 'lock' : ''}" data-build="${k}">
+    const cap = bldCap(k), cnt = cap < Infinity ? bldCount(k) : 0, full = cnt >= cap;
+    const capTxt = cap < Infinity ? ` <span class="small" style="color:${full ? '#c33' : '#8a7a5a'}">${cnt}/${cap}${capGroup(k) === 'wall' ? '（柵欄＋石牆）' : ''}</span>` : '';
+    h += `<div class="bitem ${buildSel === k ? 'sel' : ''} ${lock || uniqDone || full ? 'lock' : ''}" data-build="${k}" title="${full ? '已達上限：升級營地水晶或研究「城防規劃」「產業規劃」可以提高上限' : ''}">
       <canvas width="40" height="40" data-bicon="${k}"></canvas>
-      <div style="flex:1"><div class="nm">${d.name}${uniqDone ? '（已建造）' : ''}</div><div class="ds">${d.desc}</div>${costHTML(d.cost)}${lock ? ` <span class="small" style="color:#c33">需要${BUILD[d.req].name}</span>` : ''}</div></div>`;
+      <div style="flex:1"><div class="nm">${d.name}${uniqDone ? '（已建造）' : ''}${capTxt}</div><div class="ds">${d.desc}</div>${costHTML(d.cost)}${lock ? ` <span class="small" style="color:#c33">需要${BUILD[d.req].name}</span>` : ''}</div></div>`;
   }
-  h += `</div><div class="row" style="margin-top:6px"><button class="btn small ${demolish ? 'on' : ''}" id="btn-demolish">拆除模式</button><span class="small dim">建造時間受 DEX 影響</span></div>`;
+  h += `</div><div class="small dim" style="margin-top:4px">數量上限：強化營地水晶、研究「城防規劃」（防禦塔、牆、祈禱所）與「產業規劃」（工廠、倉庫、熔爐）可以提高。</div><div class="row" style="margin-top:6px"><button class="btn small ${demolish ? 'on' : ''}" id="btn-demolish">拆除模式</button><span class="small dim">建造時間受 DEX 影響</span></div>`;
   const body = $('#build-body');
   if (body.dataset.h !== h) {
     body.innerHTML = h; body.dataset.h = h;
@@ -3819,7 +3847,8 @@ function renderBld() {
     $('#bld-title').textContent = '營地水晶（主城）';
     $('#bld-body').innerHTML = `<div>耐久 <b id="bld-hp">${Math.ceil(b.hp)} / ${b.maxhp}</b></div><div class="small dim">營地的核心，被打破就遊戲結束。每天黎明回復 15%。</div>
       <div class="row"><button class="btn" data-bact="repair" data-lock="${b.hp >= b.maxhp ? 1 : 0}" ${b.hp >= b.maxhp ? 'disabled' : ''}>修理</button> ${costHTML(repairCost(b))}</div>
-      <div class="row"><button class="btn" data-bact="coreup" data-lock="0">強化耐久 +500</button> ${costHTML(coreUpCost())}</div>`;
+      <div class="row"><button class="btn" data-bact="coreup" data-lock="0">強化（Lv${b.lv || 1} → ${(b.lv || 1) + 1}）</button> ${costHTML(coreUpCost())}</div>
+      <div class="small dim">每次強化：耐久上限 +500；建築上限 弓箭哨塔 +2、魔法塔 +1、祈禱所 +1、營火 +1、柵欄＋石牆 +6。</div>`;
     return;
   }
   const d = BUILD[b.type];
@@ -3861,7 +3890,7 @@ function coreUpCost() { const n = (G.core.lv || 1); return { stone: 30 * n, iron
 function bldAction(a) {
   const b = selBld; if (!b) return;
   if (a === 'repair') { const c = repairCost(b); if (!canAfford(c)) return log('資源不足。', 'warn'); pay(c); b.hp = b.maxhp; Audio_.play('build', 0.5); }
-  if (a === 'coreup') { const c = coreUpCost(); if (!canAfford(c)) return log('資源不足。', 'warn'); pay(c); b.lv = (b.lv || 1) + 1; b.maxhp += 500; b.hp += 500; Audio_.play('refine_ok', 0.6); log('營地水晶強化完成！耐久上限 +500。', 'sys'); }
+  if (a === 'coreup') { const c = coreUpCost(); if (!canAfford(c)) return log('資源不足。', 'warn'); pay(c); b.lv = (b.lv || 1) + 1; b.maxhp += 500; b.hp += 500; buildDirty = true; Audio_.play('refine_ok', 0.6); log('營地水晶強化完成！耐久上限 +500，防禦建築上限提高。', 'sys'); }
   if (a === 'up') {
     const d = BUILD[b.type], c = d.up[b.lv - 1]; if (!c) return; if (!canAfford(c)) return log('資源不足。', 'warn');
     upgradeOne(b); Audio_.play('refine_ok', 0.6); log(`${d.name} 升級到 Lv${b.lv}！`, 'sys');

@@ -123,6 +123,9 @@ function rideAction(a) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-ride]'); if (b && !G) rideAction(b.dataset.ride); });
 const HUB_FIRE = { x: 0, y: 10 };
+const hitS = s => (window.TOUCH && TOUCH.on ? Math.max(s, 1) : s);   // 觸控時點擊範圍不跟著縮小（手指比較好點）
+function hubZoom2D() { return Math.min(1, VW / 1200); }
+function hubZoom3D() { return VW < 800 ? 1.6 : 1; }   // 3D 駐地：畫面窄時鏡頭拉遠
 let hubLeader = null, hubSig = '', hubOn = false, hubHit = [], hubHover = null, hubDlgFor = null, hubLastT = 0, hubSay = null;
 
 function hub3D() { return SETTINGS.view3d && window.W3D && W3D.init($('#game3d')) && W3D.buildHub(); }
@@ -131,7 +134,7 @@ function hubEnter() {
   $('#title').classList.add('hub'); $('#lobby').classList.add('hidden'); $('#hub-ui').classList.remove('hidden');
   if (GUILD.party) { if (members().some(x => x.id === GUILD.party.leader)) hubLeader = GUILD.party.leader; pickMercs = (GUILD.party.mates || []).filter(id => members().some(x => x.id === id)); pickGuards = (GUILD.party.guards || []).filter(id => members().some(x => x.id === id)); }
   fixLeader(); lobbySel = hubLeader;
-  if (hub3D()) { W3D.setMode('hub'); W3D.setView(0, 0.92, 1); }
+  if (hub3D()) { W3D.setMode('hub'); W3D.setView(0, 0.92, hubZoom3D()); }
   for (const x of members()) preloadDoll(x.job, x.sex, x.look, x.equip);
   renderHubUI();
 }
@@ -200,7 +203,7 @@ function hubAction(a) {
   if (k === 'p') return hubPanel(v);
   if (k === 'w') { hubCloseDlg(); openWin(v); return; }
   if (k === 'say') { $('#hub-dlg .hd-text').textContent = v; return; }
-  if (k === 'view') { SETTINGS.view3d = !SETTINGS.view3d; saveSettings(); $('#set-3d').checked = SETTINGS.view3d; if (hub3D()) { W3D.setMode('hub'); W3D.setView(0, 0.92, 1); } renderHubUI(); return; }
+  if (k === 'view') { SETTINGS.view3d = !SETTINGS.view3d; saveSettings(); $('#set-3d').checked = SETTINGS.view3d; if (hub3D()) { W3D.setMode('hub'); W3D.setView(0, 0.92, hubZoom3D()); } renderHubUI(); return; }
   if (k === 'new') { hubCloseDlg(); lobbyAction('new'); return; }
   if (k === 'look') { hubCloseDlg(); lookMember = hubLeader; openWin('look'); return; }
   if (k === 'ride') { rideOpen(); return; }
@@ -243,9 +246,9 @@ function hubFrame(ts) {
     ctx.drawImage($('#game3d'), 0, 0, VW, VH);
     P = (x, y) => W3D.project(x, y, 0, {});
   } else {
-    const ox = VW / 2, oy = VH / 2 - 20;
-    P = (x, y) => ({ x: x + ox, y: y + oy, s: 1, w: -y });
-    ctx.fillStyle = ctx.createPattern(IMG.ground0, 'repeat'); ctx.save(); ctx.translate(ox, oy); ctx.fillRect(-ox, -oy, VW, VH);
+    const ox = VW / 2, oy = VH / 2 - 20, z = hubZoom2D();   // v0.2.27.0：畫面太窄（手機直向）時縮小，左右的 NPC 才看得到
+    P = (x, y) => ({ x: x * z + ox, y: y * z + oy, s: z, w: -y });
+    ctx.fillStyle = ctx.createPattern(IMG.ground0, 'repeat'); ctx.save(); ctx.translate(ox, oy); ctx.scale(z, z); ctx.fillRect(-ox / z, -oy / z, VW / z, VH / z);
     ctx.fillStyle = 'rgba(214,190,130,.75)'; ctx.beginPath(); ctx.ellipse(0, 0, 380, 330, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(-80, -700, 160, 380);
     ctx.restore();
@@ -266,8 +269,8 @@ function hubFrame(ts) {
     if (o.k === 'wagon' || o.k === 'peco') {   // v0.2.23.0：坐騎與馬車可以換（點一下開選擇視窗）
       const r = rideOf(), hv = hubHover === 'ride';
       if (hv) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,150,.22)'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.k === 'wagon' ? 44 : 26, o.k === 'wagon' ? 15 : 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-      if (o.k === 'wagon') { shadow(o.x, o.y, 2.2); drawSprite(rideWagonKey(r.wagon), 'idle', t, o.x, o.y, { scale: 1 }); hubHit.push({ ride: true, x0: o.q.x - 55 * o.q.s, x1: o.q.x + 55 * o.q.s, y0: o.q.y - 70 * o.q.s, y1: o.q.y + 20 * o.q.s, w: o.q.w }); }
-      else { shadow(o.x, o.y, 1.2 * r.mount.sc / 0.9); drawSprite(r.mount.spr, 'idle', t, o.x, o.y, { scale: r.mount.sc }); hubHit.push({ ride: true, x0: o.q.x - 30 * o.q.s, x1: o.q.x + 30 * o.q.s, y0: o.q.y - 80 * o.q.s, y1: o.q.y + 15 * o.q.s, w: o.q.w }); }
+      if (o.k === 'wagon') { shadow(o.x, o.y, 2.2); drawSprite(rideWagonKey(r.wagon), 'idle', t, o.x, o.y, { scale: 1 }); hubHit.push({ ride: true, x0: o.q.x - 55 * hitS(o.q.s), x1: o.q.x + 55 * hitS(o.q.s), y0: o.q.y - 70 * hitS(o.q.s), y1: o.q.y + 20 * hitS(o.q.s), w: o.q.w }); }
+      else { shadow(o.x, o.y, 1.2 * r.mount.sc / 0.9); drawSprite(r.mount.spr, 'idle', t, o.x, o.y, { scale: r.mount.sc }); hubHit.push({ ride: true, x0: o.q.x - 30 * hitS(o.q.s), x1: o.q.x + 30 * hitS(o.q.s), y0: o.q.y - 80 * hitS(o.q.s), y1: o.q.y + 15 * hitS(o.q.s), w: o.q.w }); }
       if (hv && o.k === 'wagon') nameTag(`${r.mount.name}＋${r.wagon.name}（點一下更換）`, o.x, o.y + 20, '#fff6a0');
       continue;
     }
@@ -279,7 +282,7 @@ function hubFrame(ts) {
       nameTag(n.name, o.x, o.y + 16, hov ? '#fff6a0' : '#ffffff');
       if (hubSay && hubSay.id === n.id && performance.now() - hubSay.t < 3500) bubble(hubSay.text, o.x, o.y - 115);
       const h = (SHEETS[n.spr].idle[2] || 100);
-      hubHit.push({ n, x0: o.q.x - 28 * o.q.s, x1: o.q.x + 28 * o.q.s, y0: o.q.y - h * o.q.s, y1: o.q.y + 20 * o.q.s, w: o.q.w });
+      hubHit.push({ n, x0: o.q.x - 28 * hitS(o.q.s), x1: o.q.x + 28 * hitS(o.q.s), y0: o.q.y - h * hitS(o.q.s), y1: o.q.y + 20 * hitS(o.q.s), w: o.q.w });
     } else {
       const { m, role, flip } = o.a;
       shadow(o.x, o.y);
@@ -288,17 +291,19 @@ function hubFrame(ts) {
       else if (role === 'mate') { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,255,150,.55)'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 19, 7.5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       drawDoll(ctx, m.job, m.sex, m.look, m.equip, role === 'idle' ? 'idle' : 'ready', t + (m.id.length % 7) * 0.13, o.x, o.y, { flip: role === 'lead' ? false : flip });
       nameTag(m.name + (role === 'lead' ? '（隊長）' : role === 'mate' ? '（隊友）' : role === 'guard' ? '（守衛）' : ''), o.x, o.y + 16, role === 'lead' ? '#9ff0ff' : role === 'mate' ? '#b0ffb0' : role === 'guard' ? '#ffd88a' : hov ? '#fff6a0' : '#e8e8e8');
-      hubHit.push({ mem: m.id, x0: o.q.x - 22 * o.q.s, x1: o.q.x + 22 * o.q.s, y0: o.q.y - 85 * o.q.s, y1: o.q.y + 20 * o.q.s, w: o.q.w });
+      hubHit.push({ mem: m.id, x0: o.q.x - 22 * hitS(o.q.s), x1: o.q.x + 22 * hitS(o.q.s), y0: o.q.y - 85 * hitS(o.q.s), y1: o.q.y + 20 * hitS(o.q.s), w: o.q.w });
     }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-function nameTag(s, x, y, col) { ctx.font = '12px "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
+// v0.2.27.0：字的大小不跟著駐地縮放變小（手機直向時駐地縮成約 0.55 倍）；觸控時字再大一點
+function tagPx(px) { const a = ctx.getTransform().a || 1; return (window.TOUCH && TOUCH.on ? px * 1.5 : px) / a; }
+function nameTag(s, x, y, col) { const f = tagPx(12); ctx.font = f + 'px "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = f / 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
 function bubble(s, x, y) {
-  ctx.font = 'bold 12px "Microsoft JhengHei", sans-serif'; const w = Math.min(260, ctx.measureText(s).width + 18);
-  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = '#6a7aa0'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 24, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.fillText(s, x, y - 9, w - 12);
+  const f = tagPx(12), k = f / 12; ctx.font = 'bold ' + f + 'px "Microsoft JhengHei", sans-serif'; const w = Math.min(260 * k, ctx.measureText(s).width + 18 * k);
+  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = '#6a7aa0'; ctx.lineWidth = 1.5 * k;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26 * k, w, 24 * k, 6 * k); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.fillText(s, x, y - 9 * k, w - 12 * k);
 }
 function hubPick(mx, my) { let best = null; for (const h of hubHit) if (mx >= h.x0 && mx <= h.x1 && my >= h.y0 && my <= h.y1 && (!best || h.w < best.w)) best = h; return best; }
 
@@ -314,7 +319,7 @@ function hubPick(mx, my) { let best = null; for (const h of hubHit) if (mx >= h.
   cv.addEventListener('mousedown', e => {
     if (G || !hubOn) return;
     if (e.button === 2) { drag = { x: e.clientX, y: e.clientY }; return; }
-    if (e.button === 1) { if (window.W3D && W3D.mode === 'hub') W3D.setView(0, 0.92, 1); e.preventDefault(); return; }
+    if (e.button === 1) { if (window.W3D && W3D.mode === 'hub') W3D.setView(0, 0.92, hubZoom3D()); e.preventDefault(); return; }
     if (!$('#lobby').classList.contains('hidden')) return;
     const h = hubPick(e.clientX, e.clientY);
     if (!h) { hubCloseDlg(); return; }

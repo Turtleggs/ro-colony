@@ -4,7 +4,7 @@
  *       圖片、音效、音樂先用快取，沒有才下載並存起來（玩到哪存到哪，不會一次下載全部 40MB）。
  */
 const CODE = 'ro-colony-code-v1', ASSET = 'ro-colony-asset-v1';
-const CORE = ['./', './index.html', './style.css', './game.js', './hub.js', './login_scene.js', './account.js', './data.js', './doll.js', './hairpal.js', './hatitems.js', './ro_sprite.js', './world3d.js', './world3d_assets.js', './hubnpc.js', './disclaimer.js', './changelog.js', './version.js', './lib/three.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CORE = ['./', './index.html', './style.css', './game.js', './hub.js', './login_scene.js', './touch.js', './account.js', './data.js', './doll.js', './hairpal.js', './hatitems.js', './ro_sprite.js', './world3d.js', './world3d_assets.js', './hubnpc.js', './disclaimer.js', './changelog.js', './version.js', './lib/three.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CODE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
